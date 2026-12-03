@@ -1,0 +1,234 @@
+// 무료컨텐츠 탭
+$(document).on("click" , ".free-content .tab ul li a" , function(){
+    var content_id = $(this).parent().attr('data-content');
+
+    $(this).parent().addClass("active");
+    $(this).parent().siblings().removeClass("active");
+
+    // 컨텐츠 영역 제어
+    $('.free-content .tab-content.active').removeClass('active');
+    $('#'+content_id).addClass('active');
+});
+
+// swiper.js
+// 메인배너 스와이퍼
+$(function(){
+    /* GET ALL VIDEOS */
+    var sliderVideos = $(".swiper-slide video");
+
+    // 신규업데이트 스와이퍼
+    var mainNewUpdate = new Swiper(".main-new .swiper-container", {
+        effect : "fade",
+        loop : true,
+        spaceBetween: 0,
+        allowTouchMove: false,
+        autoplay: {
+            delay: 2500,
+            disableOnInteraction: false,
+        },
+        pagination: {
+            el: ".main-new .swiper-pagination",
+            clickable: true,
+        },
+    });
+
+    // 추천콘텐츠 스와이퍼
+    var mainRecThum = new Swiper(".rec-content .swiper-container .swiper-small", {
+        spaceBetween: 10,
+        loop : true,
+        slidesPerView: 3,
+        allowTouchMove : false,
+        freeMode : true
+    });
+
+    var mainRec = new Swiper(".rec-content .swiper-container .swiper-big", {
+        effect: "fade",
+        loop: true,
+        spaceBetween: 0,
+        allowTouchMove: false,
+        fadeEffect: {
+            crossFade: true  // 부드러운 페이드 전환 활성화
+        },
+        thumbs: {
+            swiper: mainRecThum
+        },
+        autoplay: {
+            delay: 2500,
+            disableOnInteraction: false,
+        },
+    });
+
+    // 베스트테마 스와이퍼
+    var mainBest = new Swiper(".best-thema .swiper-container", {
+        effect : "fade",
+        loop : true,
+        spaceBetween: 0,
+        allowTouchMove: false,
+        autoplay: {
+            delay: 2500,
+            disableOnInteraction: false,
+        },
+        pagination: {
+            el: ".best-thema .swiper-pagination",
+            clickable: true,
+        },
+    });
+
+    $('.best-thema .swiper-slide').on('mouseover', function(){
+        mainBest.autoplay.stop();
+    });
+
+    $('.best-thema .swiper-slide').on('mouseout', function(){
+        mainBest.autoplay.start();
+    });
+
+     /*
+    var mainWing = new Swiper(".float_banner .swiper-container", {
+        loop : true,
+       spaceBetween: 0,
+       autoplay: {
+           delay: 2500,
+           disableOnInteraction: false,
+       },
+   });
+   $('.float_banner .swiper-slide').on('mouseover', function(){
+       mainWing.autoplay.stop();
+   });
+   $('.float_banner .swiper-slide').on('mouseout', function(){
+       mainWing.autoplay.start();
+   });
+
+
+
+        var mainWing = new Swiper(".wing-banner .swiper-container", {
+            loop : true,
+           spaceBetween: 0,
+           autoplay: {
+               delay: 2500,
+               disableOnInteraction: false,
+           },
+       });
+       $('.wing-banner .swiper-slide').on('mouseover', function(){
+           mainWing.autoplay.stop();
+       });
+       $('.wing-banner .swiper-slide').on('mouseout', function(){
+           mainWing.autoplay.start();
+       });
+
+        var mainWingDown = new Swiper(".wing-banner-down .swiper-container", {
+            loop : true,
+           spaceBetween: 0,
+           autoplay: {
+               delay: 2500,
+               disableOnInteraction: false,
+           },
+       });
+       $('.wing-banner-down .swiper-slide').on('mouseover', function(){
+           mainWingDown.autoplay.stop();
+       });
+       $('.wing-banner-down .swiper-slide').on('mouseout', function(){
+           mainWingDown.autoplay.start();
+       });
+    */
+    const mainWingBottom = new Swiper('.wing-banner-bottom .swiper-container', {
+        loop: true,
+        autoplay: {
+            delay: 2500,
+            disableOnInteraction: false,
+        },
+    });
+
+    let $slides = document.querySelectorAll('.wing-banner-bottom .swiper-container');
+
+    var $slidesArray = Array.prototype.slice.call($slides); // $slides를 배열로 변환
+
+    // 배열로 변환한 $slidesArray에 대해 반복문 실행
+    $slidesArray.forEach(function(i) {
+        var mainWingSlideCnt = $(".wing-banner-bottom .swiper-container").length;
+
+        i.addEventListener('mouseover', function(){
+            $('.wing-banner-bottom .swiper-container').each(function(index, item){
+                if(mainWingSlideCnt > 1) {
+                    mainWingBottom[index].autoplay.stop();
+                } else {
+                    mainWingBottom.autoplay.stop();
+                }
+            });
+        });
+
+        i.addEventListener('mouseout', function(){
+            $('.wing-banner-bottom .swiper-container').each(function(index, item){
+                if(mainWingSlideCnt > 1) {
+                    mainWingBottom[index].autoplay.start();
+                } else {
+                    mainWingBottom.autoplay.start();
+                }
+            });
+        });
+    });
+
+
+// 상단 게시판 롤링
+    /*
+        var mainLnb = new Swiper("header .lnb .swiper-container", {
+            direction: "vertical",
+            loop : true,
+            spaceBetween: 0,
+            autoplay: {
+                delay: 2500,
+                disableOnInteraction: false,
+            },
+            navigation: {
+                nextEl: "header .lnb .swiper-button-next",
+                prevEl: "header .lnb .swiper-button-prev",
+            },
+        });
+        */
+
+    /* 기존 소스 쓰는 것 같은거 ... */
+
+    // 무료컨텐츠 더보기 영역
+    $('#btn-free-more').click(function(e){
+        e.preventDefault();
+        var link_url = $(this).parent().find('li.active').data('more');
+        location.href=link_url;
+    });
+
+
+    $('.main_close').click(function() {
+        return $('.mainNewYear').addClass('hide');
+    });
+
+    $('.main_oneday_noview').click(function() {
+        var time;
+        time = new Date();
+        time.setDate(time.getDate() + 1);
+        document.cookie = "mainNewYear=1; expires=" + time.toUTCString() + "; path=/";
+
+        return $('.mainNewYear').addClass('hide');
+
+    });
+    $('.expireNotOneWeek').click(function() {
+        var time;
+        time = new Date();
+        time.setDate(time.getDate() + 7);
+        document.cookie = "expirePopup=1; expires=" + time.toUTCString() + "; path=/";
+        return $('.expirePopup').addClass('hide');
+    });
+    $('.expireClose').click(function() {
+        return $('.expirePopup').addClass('hide');
+    });
+    $('.contractor-popup-close').click(function() {
+        return $('.contractWrapper').addClass('hide');
+    });
+
+
+});
+
+function visitConsult(){
+    var s = confirm("로그인 후 신청이 가능합니다.");
+    if (s == true){
+        location.href = '/mypage/login?url=' + location.href;
+        return false;
+    }
+}

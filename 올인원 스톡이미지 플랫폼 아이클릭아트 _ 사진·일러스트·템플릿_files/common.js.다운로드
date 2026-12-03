@@ -1,0 +1,2230 @@
+window.setGlobalLoading = function (isLoading) {
+    var loadingId = 'soyoo-global_loading';
+    var loadingBar = $('#' + loadingId);
+
+    if (!loadingBar) {
+        return;
+    }
+
+    if (isLoading) {
+        loadingBar.css('display', 'flex');
+    } else {
+        loadingBar. hide();
+    }
+}
+
+var ListMove, availabe_file_type, base, commonSearchUrl, currentPopup, deleteAllKeyword, deleteKeyword, en_b, en_f, en_h, exist_word, focusFlag, getKeyword, includeAlphabet, onbox, reg_b, reg_exp, reg_f, reg_h, replacer, saveKeyword, searchBarClicked, suggestFlag, suggestXhr, toKorean, is_tour,
+    indexOf = [].indexOf || function(item) { for (var i = 0, l = this.length; i < l; i++) { if (i in this && this[i] === item) return i; } return -1; };
+
+onbox = false;
+suggestXhr = null;
+currentPopup = null;
+searchBarClicked = false;
+commonSearchUrl = '/search/';
+focusFlag = false;
+suggestFlag = false;
+en_h = "rRseEfaqQtTdwWczxvg";
+reg_h = "[" + en_h + "]";
+en_b = {
+    k: 0,
+    o: 1,
+    i: 2,
+    O: 3,
+    j: 4,
+    p: 5,
+    u: 6,
+    P: 7,
+    h: 8,
+    hk: 9,
+    ho: 10,
+    hl: 11,
+    y: 12,
+    n: 13,
+    nj: 14,
+    np: 15,
+    nl: 16,
+    b: 17,
+    m: 18,
+    ml: 19,
+    l: 20
+};
+reg_b = "hk|ho|hl|nj|np|nl|ml|k|o|i|O|j|p|u|P|h|y|n|b|m|l";
+en_f = {
+    "": 0,
+    r: 1,
+    R: 2,
+    rt: 3,
+    s: 4,
+    sw: 5,
+    sg: 6,
+    e: 7,
+    f: 8,
+    fr: 9,
+    fa: 10,
+    fq: 11,
+    ft: 12,
+    fx: 13,
+    fv: 14,
+    fg: 15,
+    a: 16,
+    q: 17,
+    qt: 18,
+    t: 19,
+    T: 20,
+    d: 21,
+    w: 22,
+    c: 23,
+    z: 24,
+    x: 25,
+    v: 26,
+    g: 27
+};
+reg_f = "rt|sw|sg|fr|fa|fq|ft|fx|fv|fg|qt|r|R|s|e|f|a|q|t|T|d|w|c|z|x|v|g|";
+reg_exp = new RegExp("(" + reg_h + ")(" + reg_b + ")((?:" + reg_f + ")(?=(?:" + reg_h + ")(?:" + reg_b + "))|(?:" + reg_f + "))", "g");
+availabe_file_type = ['ai', 'eps', 'jpg', 'psd', 'zip', 'otf', 'ttf'];
+exist_word = ['sns'];
+
+(base = Array.prototype).indexOf || (base.indexOf = function(item) {
+    var i, j, len, ref, x;
+    ref = this;
+    for (i = j = 0, len = ref.length; j < len; i = ++j) {
+        x = ref[i];
+        if (x === item) {
+            return i;
+        }
+    }
+    return -1;
+});
+
+
+
+company_num_check = function(number) {
+    var numberMap = number.replace(/-/gi, '').split('').map(function (d){
+        return parseInt(d, 10);
+    });
+    var keyArr = [1, 3, 7, 1, 3, 7, 1, 3, 5];
+    var chk = 0;
+
+    keyArr.forEach(function(d, i){ chk += d * numberMap[i]; });
+    chk += parseInt((keyArr[8] * numberMap[8])/ 10, 10);
+    return Math.floor(numberMap[9]) === ( (10 - (chk % 10) ) % 10);
+}
+
+toKorean = function(str) {
+    if (indexOf.call(availabe_file_type, str) >= 0 || indexOf.call(exist_word, str) >= 0) {
+        return str;
+    }
+    return str.replace(reg_exp, replacer);
+};
+
+replacer = function(str, h, b, f) {
+    return String.fromCharCode(en_h.indexOf(h) * 21 * 28 + en_b[b] * 28 + en_f[f] + 44032);
+};
+
+includeAlphabet = function(str) {
+    var regExp;
+    regExp = /[A-Za-z]/;
+    return regExp.test(str);
+};
+
+saveKeyword = function(str) {
+    if(str.length > 0) {
+        var history, words;
+        history = $.cookie('keyword_history');
+        if (history) {
+            words = history.split('$');
+            if (indexOf.call(words, str) < 0) {
+                words.push($.trim(str));
+                return $.cookie('keyword_history', words.join('$'), {
+                    path: '/',
+                    expires: 60
+                });
+            }
+        } else {
+            return $.cookie('keyword_history', str, {
+                path: '/',
+                expires: 60
+            });
+        }
+    }
+};
+
+getKeyword = function() {
+    var history, words;
+    history = $.cookie('keyword_history');
+    if (history) {
+        words = history.split('$');
+        if (words.length === 0) {
+            return false;
+        }
+        words = words.reverse();
+        return words;
+    } else {
+        return false;
+    }
+};
+
+deleteKeyword = function(str) {
+    var history, i, words;
+    history = $.cookie('keyword_history');
+    if (history) {
+        words = history.split('$');
+        i = words.indexOf(str);
+        words.splice(i, 1);
+        return $.cookie('keyword_history', words.join('$'), {
+            path: '/',
+            expires: 60
+        });
+    } else {
+        return false;
+    }
+};
+
+deleteAllKeyword = function() {
+    return $.removeCookie('keyword_history', {
+        path: '/'
+    });
+};
+
+window.getPath = function(path) {
+    var parser;
+    if (!path) {
+        parser = document.createElement('a');
+        parser.href = document.URL;
+        path = parser.pathname;
+    }
+    if (path.substr(0, 1) === '/') {
+        path = path.substr(1);
+    }
+    if (path.substr(path.length - 1, 1) === '/') {
+        path = path.substr(0, path.length - 1);
+    }
+    return path;
+};
+window.get_segment = function(idx, path) {
+    var segment;
+    if (!idx) {
+        return null;
+    }
+    path = getPath(path);
+    segment = path.split('/');
+    return segment[idx - 1];
+};
+if (get_segment(1) == 'tour') {
+    commonSearchUrl = '/tour/';
+    is_tour = true;
+} else if(get_segment(1) == 'sound'){
+    commonSearchUrl = '/sound/search/';
+    is_tour = false;
+} else {
+    is_tour = false;
+}
+// jquery 버전업 관련 필요 소스 :: S
+(function () {
+    var matched, browser;
+
+    // Use of jQuery.browser is frowned upon.
+    // More details: http://api.jquery.com/jQuery.browser
+    // jQuery.uaMatch maintained for back-compat
+    jQuery.uaMatch = function (ua) {
+        ua = ua.toLowerCase();
+
+        var match = /(chrome)[ \/]([\w.]+)/.exec(ua) ||
+            /(webkit)[ \/]([\w.]+)/.exec(ua) ||
+            /(opera)(?:.*version|)[ \/]([\w.]+)/.exec(ua) ||
+            /(msie) ([\w.]+)/.exec(ua) ||
+            ua.indexOf("compatible") < 0 && /(mozilla)(?:.*? rv:([\w.]+)|)/.exec(ua) ||
+            [];
+
+        return {
+            browser: match[1] || "",
+            version: match[2] || "0"
+        };
+    };
+
+    matched = jQuery.uaMatch(navigator.userAgent);
+    browser = {};
+
+    if (matched.browser) {
+        browser[matched.browser] = true;
+        browser.version = matched.version;
+    }
+
+    // Chrome is Webkit, but Webkit is also Safari.
+    if (browser.chrome) {
+        browser.webkit = true;
+    } else if (browser.webkit) {
+        browser.safari = true;
+    }
+
+    jQuery.browser = browser;
+})();
+// jquery 버전업 관련 필요 소스 :: E
+
+$(document).ready(function() {
+    // 페이지네이션 인풋 사용 시 좌후 화살표 이벤트 무시
+    $('.pageNum').on('keydown', function(event) {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.stopPropagation();
+        }
+    });
+
+    var current, extractor, flag, getIndex, input, j, len, noRecentWords, tag, word, words, wordsFlag, zIndexNumber;
+    $.ajaxSetup({
+        cache: false
+    });
+
+    var popupFlug = getCookie("noPopup");
+    if(popupFlug) $('.eventPopWrap').addClass('hide');
+    else          $('.eventPopWrap').attr('class','eventPopWrap');
+
+    //폰트 이벤트 팝업
+    // if($.cookie('eventPop') != '1'){ //쿠키가 없으면 팝업띄우기
+    //  $('.eventPopWrap').removeClass('hide');
+    // }
+
+    //체크박스 여부에 따라 쿠키 심고 팝업 숨기기.
+    $('.eventPopWrap .epwc_right label, .eventPopWrap .epwc_right input, .eventPopWrap .epwc_right img').click(function(){
+        console.log($('#epw').prop('checked'));
+        if($('#epw').prop('checked') === true){
+            // $.cookie('eventPop', '1', {
+            // 	path: '/'
+            // });
+            // deanlim 추가 - 팝업 쿠키 생성 true -> 노출하지않는다.
+            setCookie('noPopup', true, 1);
+        }
+        $('.eventPopWrap').addClass('hide');
+    });
+
+    var popupFlug = getCookie("nnoPopup");
+    if(popupFlug) $('.eventPopWrap2').addClass('hide');
+    else          $('.eventPopWrap2').attr('class','eventPopWrap2');
+
+    //폰트 이벤트 팝업
+    // if($.cookie('eventPop') != '1'){ //쿠키가 없으면 팝업띄우기
+    //  $('.eventPopWrap').removeClass('hide');
+    // }
+
+    //체크박스 여부에 따라 쿠키 심고 팝업 숨기기.
+    $('.eventPopWrap2 .epwc_right label, .eventPopWrap2 .epwc_right input, .eventPopWrap2 .epwc_right img').click(function(){
+        console.log($('#epw2').prop('checked'));
+        if($('#epw2').prop('checked') === true){
+            // $.cookie('eventPop', '1', {
+            //  path: '/'
+            // });
+            // deanlim 추가 - 팝업 쿠키 생성 true -> 노출하지않는다.
+            setCookie('nnoPopup', true, 1);
+        }
+        $('.eventPopWrap2').addClass('hide');
+    });
+
+    /*
+    작성자 : 임정원
+    작성일 : 2019. 06. 27
+    내용 : 하루동안 팝업띄우지 않기 쿠키로 오늘날자 체크해크해서 24시간 열지않도록 한다.
+    */
+
+    function setCookie(cookie_name, value, days) {
+        var exdate = new Date();
+        exdate.setDate(exdate.getDate() + days);
+        // 설정 일수만큼 현재시간에 만료값으로 지정
+        var cookie_value = escape(value) + ((days == null) ? '' : ';    expires=' + exdate.toUTCString());
+        document.cookie = cookie_name + '=' + cookie_value;
+    }
+
+    function getCookie(cookieName) {
+        cookieName = cookieName + '=';
+        var cookieData = document.cookie;
+        var start = cookieData.indexOf(cookieName);
+        var cookieValue = '';
+        if(start != -1){
+            start += cookieName.length;
+            var end = cookieData.indexOf(';', start);
+            if(end == -1)end = cookieData.length;
+            cookieValue = cookieData.substring(start, end);
+        }
+        return unescape(cookieValue);
+    }
+
+    $(document).on('click', '.soundDownloadCall', function(e) {
+        imageNo = $(this).data('nimageno');
+
+        $.ajax({
+            url:'/sound/download_sound',
+            dataType: 'json',
+            type: 'post',
+            data: {
+                'imageno': imageNo,
+            },
+            success:function(data){
+                if(data.result == true) {
+                    $('<form action="/sound/downsoundfile/" method="post"></form>').append('<input type="text" name="value_sent" value="' + data.downloadUrl + '" />').appendTo('body').submit();
+                } else {
+                    if(data.err_code == 'need_login') {
+                        location.href = '/mypage/login?url=' + location.href;
+                        return;
+                    } else {
+                        $('#alertLayerPopup_title').text('라이선스');
+                        $('.alertLayerPopup .title').html(data.msg);
+                        ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+                        return;
+                    }
+                }
+            }
+        });
+    });
+
+    // 파일 다운로드 진행 : start
+    $(document).on('click', '.fileDownloadCall', function(e) {
+        if($(this).hasClass('singlecutW') === true || $(this).hasClass('singlecutS') === true) {
+            return;
+        } else {
+            var urlLink = $(this).data('link');
+            if(parseInt($('#closeday').val()) <= 7 && parseInt($('#closeday').val()) >= 0) {
+                if(!$.cookie('closeDay') && $.cookie('closeDay') !== 'Y') {
+                    $('#alertLayerPopup_title').text('유료 회원');
+                    $('#alertLayerPopup_body').text('만료 안내');
+                    $('.alertLayerPopup .title').html('고객님의 <span class="BlueFontNew">라이선스 기간이 '+$('#closeday').val()+'일</span> 남았습니다.');
+
+                    ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+
+                    $('.alertLayerPopup_Content .alertLayer_closeBtn').data('cookiechk', 'Y');
+                    $('.alertLayerPopup_Content .alertLayer_closeBtn').data('linkurl', urlLink);
+                }  else {
+                    $('.alertLayerPopup_Content .alertLayer_closeBtn').data('cookiechk', 'N');
+                    $('.alertLayerPopup_Content .alertLayer_closeBtn').data('linkurl', '');
+
+                    fileDownloadCall(urlLink);
+                }
+            } else {
+                $('.alertLayerPopup_Content .alertLayer_closeBtn').data('cookiechk', 'N');
+                $('.alertLayerPopup_Content .alertLayer_closeBtn').data('linkurl', '');
+
+                fileDownloadCall(urlLink, $(this));
+            }
+        }
+    });
+
+    $('.alertLayerPopup_Content .alertLayer_closeBtn').click(function() {
+        if($(this).data('cookiechk') === 'Y') {
+            var today = new Date();
+            var year = today.getFullYear(); // 년
+            var month = today.getMonth()+1;  // 월
+            var date = today.getDate();  // 일
+
+            $.cookie('closeDay', 'Y', {expires: new Date(year, month, date, 00, 00, 00), path: '/'});
+            fileDownloadCall($(this).data('linkurl'));
+        }
+
+        ($('.alertLayerPopup').hasClass('hide')) || $('.alertLayerPopup').addClass('hide');
+    });
+
+    var executionChk = '';
+    fileDownloadCall = function(linkUrl, obj) {
+
+        if(executionChk !== 'noExecution') {
+            var send_data = {'actionType':'ajax'};
+            if (is_tour) {
+                send_data['image_url'] = $(obj).data('filename');
+            }
+            $.post(linkUrl, send_data, function(resultData) {
+                if(resultData.downloadLink) {
+                    location.href = resultData.downloadLink;
+                } else {
+                    if(resultData.msg) {
+                        $('#alertLayerPopup_title').siblings('.expire').show();
+                        if (is_tour) {
+                            var message = resultData.msg;
+                            //$('#alertLayerPopup_title').siblings('.expire').hide();
+                            $('#alertLayerPopup_title').siblings('.expire').text('라이선스 만료');
+                            $('#alertLayerPopup_title').text('라이선스');
+                        } else {
+
+                            if(resultData.popmsg ==="fontagree") {
+                                var message = resultData.msg;
+                                $('#alertLayerPopup_title').text('폰트사용 ');
+                                $('#alertLayerPopup_body').text('동의 안내');
+                                $('.alertLayerPopup .title').html(message);
+
+                            } else 	if(resultData.popmsg==="freeagree") {
+                                var message = resultData.msg;
+                                $('#alertLayerPopup_title').text('마케팅 수신 ');
+                                $('#alertLayerPopup_body').text('동의 안내');
+                                $('.alertLayerPopup .title').html('<span class="freeapop">'+message+'</span>');
+                            } else {
+                                var message = resultData.msg.replace('만료', '<span class="BlueFontNew">만료</span>');
+                                $('#alertLayerPopup_title').text('라이선스');
+                                $('#alertLayerPopup_body').text('만료 안내');
+                                $('.alertLayerPopup .title').html(message);
+
+                            }
+
+                        }
+
+                        ($('.extensionBtn').css('display') === 'none') && $('.extensionBtn').show();
+
+                        if(resultData.buttonType === 'yesOrNot') {
+                            $('.extensionBtn').attr('href', resultData.returnUrl);
+                            $('.extensionBtn').text('예');
+                            $('.alertLayer_closeBtn').text('아니요');
+                        } else if(resultData.buttonType === 'onlyok') {
+                            if(resultData.popupurl !== 'nolink') {
+                                $('.extensionBtn').attr('href', 'javascript:popupOpenCall("'+resultData.popupurl+'", "'+resultData.popuptitle+'", "'+resultData.popupstyle+'", "style")');
+                                $('.extensionBtn').text('확인');
+                                $('.alertLayer_closeBtn').hide();
+                            } else {
+                                $('.alertLayer_closeBtn').text('확인');
+                                $('.alertLayer_closeBtn').css({'background':'#4a4d53'});
+                                $('.extensionBtn').hide();
+                            }
+                        }
+                        ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+                    }else{
+                        if(!resultData.target || (resultData.target && resultData.target === 'window')) {
+                            window.location.replace(resultData.returnUrl);
+                        }
+                    }
+                }
+            }, 'json');
+        }
+    };
+    // 파일 다운로드 진행 : end
+
+    $('.fileDownload').hover(window.showDownload, window.hideDownload);
+    $('.downloadBox').hover(window.showDownloadBox, window.hideDownloadBox);
+
+    $(document).on("click", ".fileDownload, .fileLink", function(e){
+
+        if (is_tour) {
+            return ;
+        }
+
+        var imageType, obj, ref, returnVar, agreeUrl, imageAuth, imageNo, popUrl, popH, vcClass;
+        imageType = $(this).attr('data-imagetype');
+        imageAuth = $(this).attr('data-authno');
+        imageNo = $(this).attr('data-nImageNo');
+        vcClass = $(this).attr('data-vcClass');
+
+
+
+
+
+        if(imageAuth == 295 || imageAuth == 268 || imageAuth == 24615){
+            $.ajax({
+                url: '/image/fontTypeCheck/'+imageNo,
+                async: false
+            }).done(function(ok){
+                if(ok !== '1'){
+                    return;
+                }else{
+                    obj = $('.headerMemberType');
+                    if ((ref = obj.text()) === '무료회원' || ref === '싱글컷회원') {
+                        executionChk = 'noExecution';
+
+                        $('#alertLayerPopup_title').text('라이선스');
+                        $('.alertLayerPopup .title').html('다운로드 받을 권한이 없습니다.');
+                        ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+                        e.preventDefault();
+                        return false;
+                    }
+
+                    returnVar = true;
+                    agreeUrl = '/image/is_font_agreement/'+imageAuth;
+                    popUrl = '/image/font_agreement/'+imageAuth;
+                    if(imageAuth == 268 || imageAuth == 295 || imageAuth == 24615){	//동의서 높이 조절용
+                        popH = 840;
+                    } else {
+                        popH = 733;
+                    }
+                    $.ajax({
+                        url: agreeUrl,
+                        async: false
+                    }).done(function(data) {
+                        //-1 로그인 안했으면
+                        if (data === '-1') {
+                            if (!opener) {
+                                location.href = '/mypage/login?url=' + location.href;
+                            }
+                            e.preventDefault();
+                            return returnVar = false;
+                        } else if (data === '1') {
+
+                        } else if(data === '2') {
+                            executionChk = 'noExecution';
+                            $('#alertLayerPopup_title').text('라이선스');
+                            $('.alertLayerPopup .title').html('다운로드 받을 권한이 없습니다.');
+                            ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+                            e.preventDefault();
+                            return false;
+                        } else {
+                            executionChk = 'noExecution';
+                            $('.alertLayerPopup .title').html('폰트 사용 동의를 하지 않으셨습니다.');
+                            $('.extensionBtn').attr('href', 'javascript:popupOpenCall("'+popUrl+'", "font_agreement", "605", "'+popH+'")');
+                            $('.extensionBtn').text('확인');
+                            $('.alertLayer_closeBtn').hide();
+                            ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+                            e.preventDefault();
+                            return returnVar = false;
+                        }
+                    });
+                    return returnVar;
+                }
+            });
+        } else {
+            /** 동의서 노출되는 폰트를 다운받고,
+             *  동의서 노출 필요 없는 폰트 다운시,
+             *  executionChk값이 초기화 되지 않아
+             *  다운되지 않는 오류가 있어 해당 구문 추가 **/
+            executionChk = '';
+        }
+
+        if(vcClass == '폰코회원' && imageType !=='11'  ){
+            $.ajax({
+                url: '/image/get_fonco_agrement/',
+                async: false
+            }).done(function(ok){
+                if(ok === '1'){
+                    return;
+                } else {
+                    returnVar = true;
+                    executionChk = 'noExecution';
+                    popUrl = '/image/fonco_agreement/';
+                    popH = 1010;
+                    $('.alertLayerPopup .title').html('약관에 동의를 하지 않으셨습니다.');
+                    $('.extensionBtn').attr('href', 'javascript:popupOpenCall("'+popUrl+'", "fonco_agreement", "605", "'+popH+'")');
+                    $('.extensionBtn').text('확인');
+                    $('.alertLayer_closeBtn').hide();
+                    ($('.alertLayerPopup').hasClass('hide')) && $('.alertLayerPopup').removeClass('hide');
+                    executionChk = 'noExecution';
+                    e.preventDefault();
+                    return false;
+                }
+                return returnVar;
+            });
+        }
+
+    });
+
+    popupOpenCall = function(url, title, style1, style2) {
+        if(style2 === "style") {
+            window.open(url, title, style1);
+        } else {
+            window.open(url, title, 'width='+style1+', height='+style2+', statusbar=no,scrollbars=yes,toolbar=no,resizable=no');
+        }
+        $('.alertLayer_closeBtn').show();
+        ($('.alertLayerPopup').hasClass('hide')) || $('.alertLayerPopup').addClass('hide');
+    }
+
+    input = document.createElement('input');
+    if (('placeholder' in input) === false) {
+        $('[placeholder]').each(function() {
+            return $(this).placeholder();
+        });
+    }
+    extractor = function(query) {
+        var result;
+        query = toKorean(query);
+        result = /([^, ]+)$/i.exec(query);
+        if (result && result[1]) {
+            return $.trim(result[1]);
+        }
+        return '';
+    };
+
+    $('a').click(function(){
+        if($(this).attr('class') != 'txtlogin userinfor check'){
+            $('.dateing').addClass('hide');
+            $('.userinfor').removeClass('check');
+            var src = $('.userinfor > img').attr('src');
+            if(src){
+                $('.userinfor > img').attr('src', src.replace('2', ''));
+                $('.userinfor > img').addClass('userinforimg2');
+                $.cookie('first_loginPop', '1', {path: '/'});
+            }
+        }
+    });
+
+    var tgClass,tgClass2;
+    var panelClose = function(e){
+        tgClass = $(e.target).closest('.dateing').prop('class');
+        tgClass2 = $(e.target).closest('.userinfor').prop('class');
+        if(typeof tgClass == 'undefined' && tgClass2 != 'txtlogin userinfor check'){
+            $('.dateing').addClass('hide');
+            $('.userinfor').removeClass('check');
+            var src = $('.userinfor > img').attr('src');
+            $('.userinfor > img').attr('src', src.replace('2', ''));
+            $('.userinfor > img').addClass('userinforimg2');
+            $.cookie('first_loginPop', '1', {path: '/'});
+            $(document).unbind('click', panelClose);
+        }
+    };
+
+    $('.userinfor').click(function() {
+        var src;
+
+        if (!$('.dateing').hasClass('hide')) { //닫기
+            $(this).removeClass('check');
+            $('.dateing').addClass('hide');
+            src = $('.userinfor > img').attr('src');
+            $('.userinfor > img').attr('src', src.replace('2', ''));
+            $('.userinfor > img').addClass('userinforimg2');
+            $.cookie('first_loginPop', '1', {path: '/'});
+            $(document).unbind('click',panelClose);
+        } else {  //열기
+            $(this).addClass('check');
+            $('.dateing').removeClass('hide');
+            src = $('.userinfor > img').attr('src');
+            $('.userinfor > img').attr('src', src.replace('arr.jpg', 'arr2.jpg'));
+            $('.userinfor > img').removeClass('userinforimg2');
+            $(document).bind('click',panelClose);
+            addIndexClickLog(102,  3);
+        }
+    });
+
+    var current, flag, getIndex, j, len, noRecentWords, tag, word, words, wordsFlag, zIndexNumber;
+    $('.dateing .closebtn').click(function() {
+        $('.userinfor').click();
+        return $.cookie('first_loginPop', '1', {
+            path: '/'
+        });
+    });
+    $('.search input[type=image]').hover(function() {
+        var src;
+        if (flag) {
+            src = $(this).attr('src');
+            return $(this).attr('src', src.replace('.png', '_on.png'));
+        }
+    }, function() {
+        var src;
+        if (flag) {
+            src = $(this).attr('src');
+            return $(this).attr('src', src.replace('_on', ''));
+        }
+    });
+    $('.xbtn').click(function() {
+        $('.search input[name=keyword]').val('');
+        return $('.search input[name=keyword]').focus();
+    });
+    flag = false;
+    $('#search').focus(function() {
+        var src;
+        if (focusFlag) {
+            return;
+        }
+        $(this).css('color', '#000000');
+        $('.search-guide').removeClass('hide');
+        $('.search').find('.guide-line').removeClass('guide-line1');
+        $('.search').find('.guide-line').addClass('guide-line2');
+        $('.xbtn').removeClass('hide');
+        src = $('.search input[type=image]').attr('src');
+        if (src.indexOf('_on') === -1) {
+            $('.search input[type=image]').attr('src', src.replace('.png', '_on.png'));
+        }
+        $('.search input[name=keyword]').css('text-align', 'left');
+        $('.search input[name=keyword]').css('font-size', '15px');
+
+        /* NEW Main */
+        $(this).parent("form").addClass("active");
+    }).blur(function() {
+        var src;
+        if (flag) {
+            return;
+        }
+        $('.search-guide').addClass('hide');
+        $('.search').find('.guide-line').addClass('guide-line1');
+        $('.search').find('.guide-line').removeClass('guide-line2');
+        $('.xbtn').addClass('hide');
+        src = $('.search input[type=image]').attr('src');
+        $('.search input[type=image]').attr('src', src.replace('_on', ''));
+        if ($('.search input[name=keyword]').val() === '') {
+            $(this).css('color', '#4571c3');
+            $('.search input[name=keyword]').css('text-align', 'center');
+            $('.search input[name=keyword]').css('font-size', '13px');
+            return $('.search input[name=keyword]').attr('placeholder', '키워드, 검색어, 이미지번호, 파일형식, 파일타입 등으로 검색 가능');
+        }
+        $(this).parent("form").removeClass("active");
+    });
+
+    $('#search_new').focus(function() {
+        var src;
+        if (focusFlag) {
+            return;
+        }
+
+        var $form = $(this).closest("form");
+        $form.addClass("active").removeClass('similar_active')
+
+    }).blur(function(e) {
+        var src;
+        if (flag) {
+            return;
+        }
+
+        if (
+            e.relatedTarget &&
+            e.relatedTarget.className.includes('similar_toggle')
+        ) {
+         //   $(this).closest("form").addClass("similar_active");/*이미지검색관련 주석처리*/
+
+            console.log('return')
+            return;
+        }
+
+        console.log('blur')
+        $(this).closest("form").removeClass("active");
+    });
+
+
+    $('.search-guide-bottom a').mouseenter(function() {
+        return flag = true;
+    }).mouseleave(function() {
+        return flag = false;
+    });
+    $('.guide-tab span').mouseenter(function() {
+        return flag = true;
+    }).mouseleave(function() {
+        return flag = false;
+    });
+    $(document).on('mouseenter', '.words', (function() {
+        return flag = true;
+    })).on('mouseleave', '.words', (function() {
+        return flag = false;
+    }));
+    $(document).on('mouseenter', '.typeahead', (function() {
+        return suggestFlag = true;
+    })).on('mouseleave', '.typeahead', (function() {
+        return suggestFlag = false;
+    }));
+    $('.deleteWordAll').mouseenter(function() {
+        return flag = true;
+    }).mouseleave(function() {
+        return flag = false;
+    });
+    $('.xbtn').mouseenter(function() {
+        return flag = true;
+    }).mouseleave(function() {
+        return flag = false;
+    });
+    $('.search').submit(function() {
+        var data, escaped, j, keyword, len, record, regEscape, url, word;
+        data = $(this).serializeArray();
+        url = commonSearchUrl;
+        keyword = false;
+
+        for (j = 0, len = data.length; j < len; j++) {
+            record = data[j];
+            if (record.name === 'keyword' && $.trim(record.value)) {
+                keyword = true;
+                regEscape = /[\{\}\[\]\/?;:|~!^_+<>@\#$%&\\\=\'\"]/gi; // 검색어에서 삭제할 특수문자 정의
+                word = record.value.replace(regEscape, ''); // 정의된 특수문자 삭제
+                if (word == '') {
+                    keyword = false; // 특수문자 삭제 진행 후 남는 keyword 가 없는 경우엔 flag 값을 다시 false 선언
+                } else {
+                    saveKeyword(word); // 쿠키로 최근검색어 저장
+                }
+            } else {
+                word = record.value;
+            }
+            if(record.name == 'proc') {
+                if(commonSearchUrl == "/sound/search/") {
+                    url += record.name + "/" + (encodeURIComponent(word.replace('%', '%25'))) + "/";
+                }
+            } else {
+                url += record.name + "/" + (encodeURIComponent(word.replace('%', '%25'))) + "/";
+            }
+        }
+        if (!keyword && !searchBarClicked) {
+            alert('검색어를 입력해 주십시오.');
+            return false;
+        }
+
+        var imageTypes = [];
+        $('.category_box input[type="checkbox"]:checked').each(function() {
+            var imageType = $(this).data('imagetype');
+            if (imageType) {
+                imageTypes.push(imageType);
+            }
+        });
+
+        // imageTypes 배열이 비어 있지 않으면 URL에 추가
+        if (imageTypes.length > 0) {
+            if (imageTypes[0] === 'free') {
+                url += 'header_keyword/무료이미지';
+            } else {
+                url += 'imageType/' + imageTypes.join('%2C') + '/';
+            }
+        }
+
+        location.href = url;
+        return false;
+    }).find('[name=keyword]').typeahead({
+        source: function(query, process) {
+            query = query.split(/,|\ /gi);
+            query = query[query.length - 1];
+            if (query.substr(0, 1) === '-') {
+                query = query.substr(1);
+            }
+            if (!query) {
+                this.hide();
+                return;
+            }
+            query = toKorean(query);
+            if (suggestXhr) {
+                suggestXhr.abort();
+            }
+            suggestXhr = $.ajax("/image/suggest/" + (encodeURIComponent(query.replace('%', '%25')))).done(function(data) {
+                var j, len, list, record;
+                data = $.parseJSON(data);
+                list = [];
+                for (j = 0, len = data.length; j < len; j++) {
+                    record = data[j];
+                    list.push(record.vcKeyword);
+                }
+                return process(list);
+            });
+            return $('.search-guide').addClass('hide');
+        },
+        updater: function(item) {
+            return "" + (this.$element.val().replace(/[^, ]*$/i, '')) + item + " ";
+        },
+        matcher: function(item) {
+            var tquery;
+            tquery = extractor(this.query);
+            if (!tquery) {
+                return false;
+            }
+
+            return ~item.toLowerCase().indexOf(tquery);
+        },
+        highlighter: function(item) {
+            var query;
+            query = extractor(this.query).replace(/[\-\[\]{}()*+?.,\\\^$|#\s]/gi, '\\$&');
+            return item.replace(new RegExp("(" + query + ")", 'ig'), function($1, match) {
+                return "<span>" + match + "</span>";
+            });
+        },
+        items: 999999
+    });
+    $('.searchTab-0').click(function() {
+        $(this).addClass('actived');
+        $('.searchTab-1').removeClass('actived');
+        $('.search-guide-bottom a').removeClass('hide');
+        $('.deleteWordAll').addClass('hide');
+        $('.recent-search-middle').addClass('hide');
+        return $('.search-guide-middle').removeClass('hide');
+    });
+    wordsFlag = false;
+    noRecentWords = false;
+    if (!wordsFlag) {
+        words = getKeyword();
+        if (words) {
+            words = words.slice(0, 8);
+            for (j = 0, len = words.length; j < len; j++) {
+                word = words[j];
+                tag = '<li><img src="/resource/images/main/list_icon01.png"/><span>' + word + '</span><a class="deleteKeyword"></a></li>';
+                $('.recent-search-middle .words').append(tag);
+
+                /* NEW MAIN */
+                tag2 = '<li><a href="#none" class="searchKey">'+ word +'</a><a href="#none" class="deleteKeyword2"></a></li>';
+                $('#search-keyword-wrap .words').append(tag2);
+            }
+            $('.searchTab-1').addClass('actived');
+            $('.searchTab-0').removeClass('actived');
+            $('.search-guide-middle').addClass('hide');
+            $('.recent-search-middle').removeClass('hide');
+            $('.search-guide-bottom a').addClass('hide');
+            $('.deleteWordAll').removeClass('hide');
+
+            /* NEW MAIN */
+            $('#search-keyword-wrap').removeClass('hide');
+            $('#nokeyword-wrap').addClass('hide');
+        } else {
+            noRecentWords = true;
+        }
+        wordsFlag = true;
+    }
+    $('.searchTab-1').click(function() {
+        $(this).addClass('actived');
+        $('.searchTab-0').removeClass('actived');
+        if (noRecentWords) {
+            $('.no-recent').removeClass('hide');
+            $('.words').addClass('hide');
+        } else {
+            $('.search-guide-bottom a').addClass('hide');
+            $('.deleteWordAll').removeClass('hide');
+        }
+        $('.search-guide-middle').addClass('hide');
+        return $('.recent-search-middle').removeClass('hide');
+    });
+    $(document).on('click', '.deleteKeyword', (function() {
+        var val;
+        val = $(this).parent().text();
+        deleteKeyword(val);
+        $(this).parent().remove();
+        if ($('.recent-search-middle li').length === 0) {
+            $('.no-recent').removeClass('hide');
+            $('.words').addClass('hide');
+            $('.search-guide-bottom a').removeClass('hide');
+            return $('.deleteWordAll').addClass('hide');
+        }
+    }));
+    $(document).on('click', '.deleteKeyword2', (function() {
+        var val;
+        val = $(this).parent().text();
+        deleteKeyword(val);
+        $(this).parents('li').remove();
+        if ($('#search-keyword-wrap li').length === 0) {
+            $('.empty').show();
+        }
+    }));
+    // 기존 검색어 클릭시
+    $(document).on('click', '.recent-search-middle li span', (function() {
+        var url;
+        word = $(this).text();
+        url = commonSearchUrl;
+        url += "keyword/" + (encodeURIComponent(word.replace('%', '%25'))) + "/";
+        location.href = url;
+        return false;
+    }));
+    // 22.04 메인 리뉴얼 검색어 클릭시
+    $(document).on('click', '#search-keyword-wrap li a.searchKey', (function(e) {
+        e.preventDefault();
+        var key_url;
+        word = $(this).text();
+        key_url = commonSearchUrl;
+        key_url += "keyword/" + (encodeURIComponent(word.replace('%', '%25'))) + "/";
+        //key_url += "keyword/검색/";
+        location.href = key_url;
+        return false;
+    }));
+    $('.deleteWordAllNew').click(function() {
+        deleteAllKeyword();
+        var $words = $('#search-keyword-wrap .words');
+        $words.html('');
+        $('.empty').show();
+    });
+    $('.popup').click(function() {
+        var href;
+        href = $(this).attr('href');
+        if (href.substr(-1) === '/') {
+            href = href.substr(0, href.length - 1);
+        }
+        href = href.split('/');
+        window.open($(this).attr('href'), href[href.length - 1], 'width=620, height=520, statusbar=no,scrollbars=yes,toolbar=no,resizable=no');
+        return false;
+    });
+    $('.back').click(function() {
+        history.back();
+        return false;
+    });
+    if ($.browser.msie && $.browser.version < 8) {
+        zIndexNumber = 1000;
+        $(".itemlist").find('li').each(function() {
+            $(this).css('zIndex', zIndexNumber);
+            $(this).find('.downloadBox').css('zIndex', zIndexNumber - 1);
+            return zIndexNumber -= 10;
+        });
+        $(".mypage").find('li').each(function() {
+            zIndexNumber = 1000;
+            return $(this).parents().each(function() {
+                return $(this).css('zIndex', zIndexNumber--);
+            });
+        });
+    }
+    $('.b2bConsult').click(function() {
+        window.open('/mypage/b2bConsult/', 'b2bConsult', "width=680px, height=800px,left=" + ((screen.availWidth - 300) / 2) + ",top=0");
+        return false;
+    });
+    // $('.visitConsult').click(function() {
+    //   window.open('/mypage/visitConsult/', 'visitConsult', "width=768px, height=800px,left=" + ((screen.availWidth - 400) / 2) + ",top=0");
+    //   return false;
+    // });
+    $('.emailDeny').click(function() {
+        var href;
+        href = $(this).attr('href');
+        if (href.substr(-1) === '/') {
+            href = href.substr(0, href.length - 1);
+        }
+        href = href.split('/');
+        window.open($(this).attr('href'), href[href.length - 1], 'width=400, height=208, statusbar=no, scrollbars=yes, toolbar=no,resizable=no');
+        return false;
+    });
+    $('select[name=family]').change(function() {
+        if (!$(this).val()) {
+            return;
+        }
+        return window.open("http://" + ($(this).val()));
+    });
+    $.cookie({
+        path: '/'
+    });
+    if ($.cookie('font_first_visit') !== '1') {
+        $.cookie('font_first_visit', '1', {
+            path: '/'
+        });
+        current = 1;
+    } else {
+        current = Math.floor(Math.random() * 1000) % $('.wall a').size();
+    }
+    $('.wallWrap').css('left', (275 * -current) + 'px');
+    $('.wall').removeClass('hide');
+    getIndex = function(obj) {
+        return (obj.parent().parent().children().index(obj.parent())) + 1;
+    };
+    $('#header .top a').click(function() {
+        return window.sendGa('Header', 'Top', $(this).text());
+    });
+    $('#header .bottom h1 a').click(function() {
+        return window.sendGa('Header', 'Top', 'Logo');
+    });
+    $('#header .bottom input[type=image]').click(function() {
+        return window.sendGa('Header', 'Top', 'Search');
+    });
+    $('#header .bottom .wall a').click(function() {
+        return window.sendGa('Header', 'Top', 'Wallpaper');
+    });
+    $('#menu a').click(function() {
+        return window.sendGa('Header', 'GNB', $.trim($(this).text()));
+    });
+    return $('#footer .part1 .link a').click(function() {
+        return window.sendGa('Footer', 'Link', $(this).text());
+    });
+
+    /*
+    new_main
+     */
+    $(".header-wrap form input[type=text]").on({
+        focus: function(){
+            $(this).parent("form").addClass("active");
+        },
+        blur: function(){
+            $(this).parent("form").removeClass("active");
+        }
+    });
+    $('body').on('click', function(e){
+        var $tgPoint = $(e.target);
+
+        if($tgPoint.is(".gnb-depth span")){
+        }else{
+            $(".form-box .more , .gnb-depth , .mem").removeClass("active");
+        }
+    });
+});
+
+window.sendGa = function(category, action, label) {
+    return ga('send', 'event', category, action, label);
+};
+
+window.showDownload = function() {
+    var ie11, left, li, obj, top;
+    li = $(this).parents('li[class^=imageNo]:eq(0)');
+    obj = li.find('.downloadBox');
+    obj.removeClass('hide');
+    ie11 = navigator.userAgent.match(/Trident.*rv\:11\./);
+    if ($.browser.msie && $.browser.version < 8) {
+        left = this.offsetLeft + this.offsetParent.offsetLeft;
+        top = this.offsetTop + this.offsetParent.offsetTop;
+    } else {
+        left = $(this).prop('offsetLeft');
+        top = $(this).prop('offsetTop');
+    }
+    if (($.browser.msie && 8 <= $.browser.version) || ie11) {
+        top -= 12;
+    }
+    if (li.parent().hasClass('lightbox')) {
+        switch (false) {
+            case !($.browser.msie && $.browser.version < 8):
+                top += 20;
+                left += 20;
+                break;
+            case !(($.browser.msie && $.browser.version < 11) || ie11):
+                top += 5;
+                left += 5;
+        }
+        return obj.css({
+            left: (left - 65) + "px",
+            top: (top + 50) + "px"
+        });
+    } else if (li.parent().hasClass('downloadList')) {
+        switch (false) {
+            case !($.browser.msie && $.browser.version < 8):
+                top += 25;
+                left += 15;
+                break;
+            case !(($.browser.msie && $.browser.version < 11) || ie11):
+                top += 0;
+        }
+        return obj.css({
+            left: (left - 60) + "px",
+            top: (top + 90) + "px"
+        });
+    } else if (li.parent().hasClass('lightboxList')) {
+        switch (false) {
+            case !($.browser.msie && $.browser.version < 8):
+                top += 25;
+                left += 15;
+                break;
+            case !(($.browser.msie && $.browser.version < 11) || ie11):
+                top += 8;
+        }
+        return obj.css({
+            left: (left - 60) + "px",
+            top: (top + 90) + "px"
+        });
+
+        /*
+          else if (li.parent().parent().parent().hasClass('subrank') || li.parent().parent().parent().hasClass('rank') ) and $.browser.version == 7
+        left = this.offsetLeft + this.offsetParent.offsetLeft
+        top = this.offsetTop + this.offsetParent.offsetTop+20
+        obj.css
+          left: "#{left-60}px"
+          top:"#{top}px"
+         */
+    } else {
+        if ($.browser.msie && $.browser.version < 8) {
+            left -= this.offsetParent.offsetLeft;
+            top -= this.offsetParent.offsetTop;
+        }
+        if ($('ul.small').size()) {
+            top -= 10;
+        }
+        if (li.parent().parent().parent().hasClass('rank')) {
+            top -= 10;
+            left -= 5;
+        }
+        return obj.css({
+            left: (left - 57) + "px",
+            top: (top + 19) + "px"
+        });
+    }
+};
+
+window.hideDownload = function() {
+    return $(this).parents('li[class^=imageNo]:eq(0)').find('.downloadBox').addClass('hide');
+};
+
+window.showDownloadBox = function() {
+    return $(this).removeClass('hide');
+};
+
+window.hideDownloadBox = function() {
+    return $(this).addClass('hide');
+};
+
+window.openImage = function(href) {
+    var tmp;
+    tmp = href.split('/');
+    currentPopup = window.open(href, "image" + tmp[1], $.param({
+        width: 997,
+        height: 850,
+        toolbars: "no",
+        resizable: "no",
+        scrollbars: "yes",
+        status: "no",
+        left: 0,
+        top: 0
+    }).replace(/&/g, ","));
+    return currentPopup.focus();
+};
+
+ListMove = (function() {
+    function ListMove(option) {
+        var $this, settings;
+        if (!option.object) {
+            return false;
+        }
+        if (!(option.object instanceof Array)) {
+            option.object = [option.object];
+            if (option.width) {
+                option.width = [option.width];
+            }
+        }
+        if (!option.max) {
+            option.max = option.object[0].size();
+        }
+        if (!option.width) {
+            option.width = [];
+            $.each(option.object, function(idx, obj) {
+                return option.width.push(obj.eq(0).innerWidth());
+            });
+        }
+        $this = this;
+        if (option.next) {
+            option.next.click($.proxy(this.nextEvent, this));
+        }
+        if (option.prev) {
+            option.prev.click($.proxy(this.prevEvent, this));
+        }
+        settings = {
+            selectObject: null,
+            per: 1,
+            fx: true,
+            time: 0,
+            current: 0,
+            timer: null,
+            backgroundColorObject: null,
+            backgroundImageObject: null,
+            backgroundColor: 'data-backgroundcolor',
+            backgroundImage: 'data-backgroundimage',
+            bgtype: 'data-bgtype',
+            bgImage: 'data-bgImage'
+        };
+        this.option = $.extend(settings, option);
+        $.each(this.option.object, $.proxy(function(idx, obj) {
+            return obj.eq(this.option.current).css('left', 0);
+        }, this));
+        if (this.option.time) {
+            this.option.timer = setTimeout($.proxy(this.nextEvent, this), this.option.time);
+        }
+        if (this.option.selectObject) {
+            this.option.selectObject.find('a').click($.proxy(this.directObject, this));
+        }
+        if (this.option.objectOverStop) {
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                return obj.mouseenter($.proxy(function() {
+                    if (!this.option.timer) {
+                        return;
+                    }
+                    clearTimeout(this.option.timer);
+                    return this.option.timer = null;
+                }, this)).mouseleave($.proxy(function() {
+                    if (this.option.timer) {
+                        return;
+                    }
+                    return this.option.timer = setTimeout($.proxy(this.nextEvent, this), this.option.time);
+                }, this));
+            }, this));
+        }
+    }
+
+    ListMove.prototype.nextEvent = function() {
+        if (this.option.timer) {
+            clearTimeout(this.option.timer);
+        }
+        if (!this.option.fx) {
+            $.fx.off = !$.fx.off;
+        }
+        this.nextObject();
+        if (!this.option.fx) {
+            $.fx.off = !$.fx.off;
+        }
+        if (!this.option.time) {
+            return false;
+        }
+        this.option.timer = setTimeout($.proxy(this.nextEvent, this), this.option.time);
+        return false;
+    };
+
+    ListMove.prototype.prevEvent = function() {
+        if (this.option.timer) {
+            clearTimeout(this.option.timer);
+        }
+        if (!this.option.fx) {
+            $.fx.off = !$.fx.off;
+        }
+        this.prevObject();
+        if (!this.option.fx) {
+            $.fx.off = !$.fx.off;
+        }
+        if (!this.option.time) {
+            return false;
+        }
+        this.option.timer = setTimeout($.proxy(this.nextEvent, this), this.option.time);
+        return false;
+    };
+
+    ListMove.prototype.nextObject = function() {
+        var next;
+        if (this.option.max === 1) {
+            return false;
+        }
+        next = this.option.current + 1;
+        if (next >= this.option.max) {
+            next = 0;
+        }
+        if (this.option.selectObject) {
+            this.bulletSelect(next);
+        }
+        if (this.option.noSlide) {
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                return obj.filter(":not(:eq(" + this.option.current + "))").css('left', this.option.width[idx] + "px").end().eq(this.option.current).animate({
+                    left: (this.option.width[idx] * -1) + "px"
+                }, 'slow').end().eq(next).animate({
+                    left: 0
+                }, 'slow').end();
+            }, this));
+            this.option.current = next;
+            return this.backgroundAnimation(this.option.object[0].eq(this.option.current));
+        } else {
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                return obj.eq(this.option.current).animate({
+                    opacity: 0
+                }, 1500).css('display', 'none').end().eq(next).css('display', 'inline-block').animate({
+                    opacity: 1
+                }, 1500).end();
+            }, this));
+            this.option.current = next;
+            return this.backgroundAnimation(this.option.object[0].eq(this.option.current));
+        }
+    };
+
+    ListMove.prototype.prevObject = function() {
+        var prev;
+        if (this.option.max === 1) {
+            return false;
+        }
+        prev = this.option.current - 1;
+        if (prev === -1) {
+            prev = this.option.max - 1;
+        }
+        if (this.option.selectObject) {
+            this.bulletSelect(prev);
+        }
+        if (this.option.noSlide) {
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                return obj.filter(":not(:eq(" + this.option.current + "))").css('left', (this.option.width[idx] * -1) + "px").end().eq(this.option.current).animate({
+                    left: this.option.width[idx] + "px"
+                }, 'slow').end().eq(prev).animate({
+                    left: 0
+                }, 'slow').end();
+            }, this));
+            this.option.current = prev;
+            return this.backgroundAnimation(this.option.object[0].eq(this.option.current));
+        } else {
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                return obj.eq(this.option.current).fadeOut(1500).css('opacity', '0').css('display', 'none').end().eq(prev).css('display', 'inline-block').animate({
+                    opacity: 1
+                }, 1500).end();
+            }, this));
+            this.option.current = prev;
+            return this.backgroundAnimation(this.option.object[0].eq(this.option.current));
+        }
+    };
+
+    ListMove.prototype.directObject = function(e) {
+        var el, target;
+        el = $(e.currentTarget);
+        if (this.option.timer) {
+            clearTimeout(this.option.timer);
+        }
+        target = el.parent().prevAll().size();
+        if (this.option.current === target) {
+            if (this.option.time) {
+                this.option.timer = setTimeout($.proxy(this.nextEvent, this), this.option.time);
+            }
+            return false;
+        }
+        if (this.option.noSlide) {
+            if (!this.option.fx) {
+                $.fx.off = !$.fx.off;
+            }
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                var moveImage;
+                obj.eq(this.option.current).siblings().css('left', this.option.width[idx] + "px");
+                if (target < this.option.current) {
+                    moveImage = obj.slice(target, +this.option.current + 1 || 9e9);
+                    return moveImage.each($.proxy(function(idx2, el) {
+                        return $(el).css('left', ((idx2 - moveImage.size() + 1) * this.option.width[idx]) + "px").animate({
+                            left: (idx2 * this.option.width[idx]) + "px"
+                        }, 'slow');
+                    }, this));
+                } else {
+                    moveImage = obj.slice(this.option.current, +target + 1 || 9e9);
+                    return moveImage.each($.proxy(function(idx2, el) {
+                        return $(el).css('left', (idx2 * this.option.width[idx]) + "px").animate({
+                            left: ((idx2 - moveImage.size() + 1) * this.option.width[idx]) + "px"
+                        }, 'slow');
+                    }, this));
+                }
+            }, this));
+            this.backgroundAnimation(this.option.object[0].eq(target));
+        } else {
+            if (!this.option.fx) {
+                $.fx.off = !$.fx.off;
+            }
+            $.each(this.option.object, $.proxy(function(idx, obj) {
+                var moveImage;
+                if (target < this.option.current) {
+                    moveImage = obj.slice(target, +this.option.current + 1 || 9e9);
+                    return moveImage.each($.proxy(function(idx2, el) {
+                        return $(el).fadeOut(1500).css('opacity', '0').css('display', 'none');
+                    }, this));
+                } else {
+                    moveImage = obj.slice(this.option.current, +target + 1 || 9e9);
+                    return moveImage.each($.proxy(function(idx2, el) {
+                        return $(el).fadeOut(1500).css('opacity', '0').css('display', 'none');
+                    }, this));
+                }
+            }, this));
+            this.option.object[0].eq(target).animate({
+                opacity: 1
+            }, 1500).css('display', 'inline-block').css('left', '0');
+            this.backgroundAnimation(this.option.object[0].eq(target));
+        }
+        if (this.option.selectObject) {
+            this.bulletSelect(target);
+        }
+        this.option.current = target;
+        if (!this.option.fx) {
+            $.fx.off = !$.fx.off;
+        }
+        if (this.option.time) {
+            this.option.timer = setTimeout($.proxy(this.nextEvent, this), this.option.time);
+        }
+        return false;
+    };
+
+
+
+    ListMove.prototype.bulletSelect = function (idx) {
+        var img;
+        img = this.option.selectObject.eq(idx);
+        img.siblings()
+            .find("img")
+            .each(function () {
+                return $(this).attr("src", $(this).attr("src").replace("_on", ""));
+            });
+        img = img.find("img");
+        if (img.attr("src")) {
+            return img.attr("src", img.attr("src").replace(/\.(png|jpg)/, "_on.$1"));
+        }
+    };
+
+
+    ListMove.prototype.backgroundAnimation = function(obj) {
+        var $this, imageObject;
+        if (!this.option.backgroundColorObject && !this.option.backgroundImageObject) {
+            return;
+        }
+        imageObject = this.option.backgroundColorObject;
+        if (this.option.backgroundImageObject) {
+            imageObject = this.option.backgroundImageObject;
+        }
+        $this = this;
+        if (obj.attr(this.option.bgtype) === 'C' || !obj.attr(this.option.bgtype)) {
+            $('#promotion').css('background', '');
+            this.option.backgroundColorObject.animate({
+                backgroundColor: obj.attr(this.option.backgroundColor)
+            }, 'slow');
+        } else {
+            this.option.backgroundColorObject.animate({
+                opacity: 1
+            }, 'slow', function() {
+                return $('#promotion').css('background', 'url("/resource/images/main/promotion/pm160919_bg05_v02.png")').animate({
+                    opacity: 1
+                }, 'slow');
+            });
+        }
+        if (obj.attr(this.option.backgroundImage)) {
+            if (imageObject.css('background')) {
+                return imageObject.animate({
+                    opacity: 0
+                }, {
+                    duration: 300,
+                    step: function() {
+                        var opacity;
+                        opacity = ($(this).css('opacity')) * 100;
+                        return $(this).css({
+                            '-ms-filter': "progid:DXImageTransform.Microsoft.Alpha(Opacity=" + opacity + ")",
+                            filter: 'alpha(opacity=#{opacity})'
+                        });
+                    },
+                    complete: $.proxy(function() {
+                        return imageObject.css('background', obj.attr(this.option.backgroundImage)).animate({
+                            opacity: 1
+                        }, {
+                            duration: 300,
+                            step: function() {
+                                var opacity;
+                                opacity = ($(this).css('opacity')) * 100;
+                                return $(this).css({
+                                    '-ms-filter': "progid:DXImageTransform.Microsoft.Alpha(Opacity=" + opacity + ")",
+                                    filter: 'alpha(opacity=#{opacity})'
+                                });
+                            }
+                        });
+                    }, this)
+                });
+            } else {
+                return setTimeout($.proxy(function() {
+                    return imageObject.css('background', obj.attr(this.option.backgroundImage)).animate({
+                        opacity: 1
+                    }, {
+                        duration: 300,
+                        step: function() {
+                            var opacity;
+                            opacity = ($(this).css('opacity')) * 100;
+                            return $(this).css({
+                                '-ms-filter': "progid:DXImageTransform.Microsoft.Alpha(Opacity=" + opacity + ")",
+                                filter: 'alpha(opacity=#{opacity})'
+                            });
+                        }
+                    });
+                }, this), 300);
+            }
+        } else {
+            return imageObject.animate({
+                opacity: 0
+            }, {
+                duration: 300,
+                step: function() {
+                    var opacity;
+                    opacity = ($(this).css('opacity')) * 100;
+                    return $(this).css({
+                        '-ms-filter': "progid:DXImageTransform.Microsoft.Alpha(Opacity=" + opacity + ")",
+                        filter: 'alpha(opacity=#{opacity})'
+                    });
+                },
+                complete: function() {
+                    return imageObject.css({
+                        'background': ''
+                    });
+                }
+            });
+        }
+    };
+
+    return ListMove;
+
+})();
+
+
+(function($){
+
+    $.fn.placeholder = function() {
+
+        if($(this).attr("type") == "password") {
+
+            var original_pass_field = $(this);
+
+            if(original_pass_field.val() == "") {
+                $(this).parent().append("<input type=\"text\" style=\""+$(this).attr('style')+"\" value=\""+ $(this).attr("placeholder") +"\" name=\"pass_placeholder\" class=\""+$(this).attr('class')+"\" id=\"pass_placeholder\">");
+                $(this).css("display","none");
+            }
+
+            var original_pass_field = $(this);
+
+            $("#pass_placeholder").focus(function() {
+                if(original_pass_field.val() == "") {
+                    $("#pass_placeholder").css("display","none");
+                    original_pass_field.css("display","");
+                    original_pass_field.focus();
+                }
+            });
+
+            original_pass_field.blur(function() {
+                if(original_pass_field.val() == "") {
+                    $("#pass_placeholder").css("display","");
+                    original_pass_field.css("display","none");
+                }
+            });
+
+        } else {
+
+            if($(this).val() === "") {
+                $(this).val($(this).attr("placeholder"));
+            }
+
+            $(this).focus(function() {
+                if($(this).val() === $(this).attr("placeholder")) {
+                    $(this).val("");
+                }
+            }).blur(function() {
+                if($(this).val() === "") {
+                    $(this).val($(this).attr("placeholder"));
+                }
+            });
+        }
+
+    }
+
+// 검색가이드 열기
+    $(document).on("click" , "#moreBtn" , function(){
+        $(".header-wrap .more").addClass("active");
+    });
+
+// 검색가이드 닫기
+    $(document).on("click" , "#moreClose" , function(){
+        $(".header-wrap .more").removeClass("active");
+    });
+
+// 로그인 후
+    $(document).on("click" , "#memMore" , function(){
+        $(this).parent(".mem").toggleClass("active");
+    });
+
+// 메뉴 카테고리 열기
+    $(document).on("click" , ".gnb-depth > a" , function(){
+        var parents = $(this).closest("li");
+
+        parents.siblings().removeClass("active");
+        $(this).parent(".gnb-depth").toggleClass("active");
+    });
+
+})(jQuery);
+
+$(function() {
+    // 상단 게시판 롤링
+    if ($("header .lnb .swiper-container").length > 0) {
+        var mainLnb = new Swiper("header .lnb .swiper-container", {
+            direction: "vertical",
+            loop : true,
+            spaceBetween: 0,
+            allowTouchMove: false,
+            autoplay: {
+                delay: 2500,
+                disableOnInteraction: false,
+            },
+            navigation: {
+                nextEl: "header .lnb .swiper-button-next",
+                prevEl: "header .lnb .swiper-button-prev",
+            },
+        });
+    }
+});
+
+function getRealOffsetTop(el) {
+    return el ? el.offsetTop + getRealOffsetTop(el.offsetParent) : 0;
+}
+function getRealOffsetLeft(el) {
+    return el ? el.offsetLeft + getRealOffsetLeft(el.offsetParent) : 0;
+}
+
+
+/* =============================================================
+ * bootstrap-typeahead.js v2.3.1
+ * http://twitter.github.com/bootstrap/javascript.html#typeahead
+ * =============================================================
+ * Copyright 2012 Twitter, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * ============================================================ */
+
+
+!function($){
+
+    "use strict"; // jshint ;_;
+
+
+    /* TYPEAHEAD PUBLIC CLASS DEFINITION
+     * ================================= */
+
+    var Typeahead = function (element, options) {
+        this.$element = $(element);
+        this.options = $.extend({}, $.fn.typeahead.defaults, options);
+        this.matcher = this.options.matcher || this.matcher;
+        this.sorter = this.options.sorter || this.sorter;
+        this.highlighter = this.options.highlighter || this.highlighter;
+        this.updater = this.options.updater || this.updater;
+        this.source = this.options.source;
+        this.$menu = $(this.options.menu);
+        this.shown = false;
+        this.prevVal = '';
+        this.listen();
+    }
+
+    Typeahead.prototype = {
+        constructor: Typeahead,
+
+        render: function (items) {
+            var that = this;
+
+            items = $(items).map(function (i, item) {
+                i = $(that.options.item).attr('data-value', item);
+                i.find('a').html(that.highlighter(item));
+                return i[0];
+            });
+
+            var $ul = $('<ul class="typeahead dropdown-menu"></ul>').append(items);
+            this.$menu.html($ul).append('');
+
+            return this;
+        }
+        , select: function () {
+            var val = this.$menu.find('.active').attr('data-value');
+            if (this.prevVal && this.prevVal == val) {
+                $('form.search').submit();
+                return;
+            }
+            if(this.$menu.find('.active').size()){
+                this.$element
+                    .val(this.updater(val))
+                    .change();
+            }
+            this.prevVal = val;
+            return this;//.hide();
+        }
+
+        , updater: function (item) {
+            return item;
+        }
+
+        , show: function () {
+            var pos = $.extend({}, this.$element.position(), {
+                height: this.$element[0].offsetHeight
+            });
+
+            this.$menu
+                .appendTo('.search_object')
+                .show();
+
+            // this.shown = true;
+            return this;
+        }
+
+        , hide: function () {
+            this.$menu.hide();
+            this.shown = false;
+            return this;
+        }
+
+        , lookup: function (event) {
+            var items;
+
+            this.query = this.$element.val();
+
+            if (!this.query || this.query.length < this.options.minLength) {
+                return this.shown ? this.hide() : this;
+            }
+
+            items = $.isFunction(this.source) ? this.source(this.query, $.proxy(this.process, this)) : this.source;
+
+            return items ? this.process(items) : this;
+        }
+
+        , process: function (items) {
+            var that = this;
+
+            items = $.grep(items, function (item) {
+                return that.matcher(item);
+            });
+
+            items = this.sorter(items);
+
+            if (!items.length) {
+                return this.shown ? this.hide() : this;
+            }
+
+            return this.render(items.slice(0, this.options.items)).show();
+        }
+
+        , matcher: function (item) {
+            return ~item.toLowerCase().indexOf(this.query.toLowerCase());
+        }
+
+        , sorter: function (items) {
+            var beginswith = []
+                , caseSensitive = []
+                , caseInsensitive = []
+                , item;
+
+            while (item = items.shift()) {
+                if (!item.toLowerCase().indexOf(this.query.toLowerCase())) beginswith.push(item);
+                else if (~item.indexOf(this.query)) caseSensitive.push(item);
+                else caseInsensitive.push(item);
+            }
+
+            return beginswith.concat(caseSensitive, caseInsensitive);
+        }
+
+        , highlighter: function (item) {
+            var query = this.query.replace(/[\-\[\]{}()*+?.,\\\^$|#\s]/g, '\\$&');
+            return item.replace(new RegExp('(' + query + ')', 'ig'), function ($1, match) {
+                return '<strong>' + match + '</strong>';
+            });
+        }
+
+        , next: function (event) {
+            var active = this.$menu.find('.active').removeClass('active')
+                , next = active.next();
+
+            if (!next.length) {
+                next = $(this.$menu.find('li')[0]);
+            }
+
+            next.addClass('active');
+            if(next.prevAll().length > 5){
+                this.$menu.scrollTop((next.prevAll().length-5) * (parseInt(next.css('height')) + parseInt(next.css('padding-top')) ) );
+            } else {
+                this.$menu.scrollTop(0);
+            }
+        }
+
+        , prev: function (event) {
+            var active = this.$menu.find('.active').removeClass('active')
+                , prev = active.prev();
+
+            if (!prev.length) {
+                prev = this.$menu.find('li').last();
+            }
+
+            prev.addClass('active');
+            if(prev.prevAll().length > 5){
+                this.$menu.scrollTop((prev.prevAll().length-5) * (parseInt(prev.css('height')) + parseInt(prev.css('padding-top')) ) );
+            } else {
+                this.$menu.scrollTop(0);
+            }
+        }
+
+        , listen: function () {
+            this.$element
+                .on('focus',    $.proxy(this.focus, this))
+                .on('blur',     $.proxy(this.blur, this))
+                .on('keypress', $.proxy(this.keypress, this))
+                .on('keyup',    $.proxy(this.keyup, this));
+
+            if (this.eventSupported('keydown')) {
+                this.$element.on('keydown', $.proxy(this.keydown, this));
+            }
+
+            this.$menu
+                .on('click', $.proxy(this.click, this))
+                .on('mouseenter', 'li', $.proxy(this.mouseenter, this))
+                .on('mouseleave', 'li', $.proxy(this.mouseleave, this));
+        }
+
+        , eventSupported: function(eventName) {
+            var isSupported = eventName in this.$element;
+            if (!isSupported) {
+                this.$element.setAttribute(eventName, 'return;');
+                isSupported = typeof this.$element[eventName] === 'function';
+            }
+            return isSupported;
+        }
+
+        , move: function (e) {
+            if(e.keyCode == 13 && !this.$menu.find('.active').size()){
+                this.hide();
+                return;
+            }
+            if (!this.shown) {
+                if(e.keyCode == 38 || e.keyCode == 40){
+                    this.lookup();
+                    e.preventDefault();
+                    e.stopPropagation();
+                } else
+                    return;
+            }
+
+            switch(e.keyCode) {
+                case 9: // tab
+                case 13: // enter
+                case 27: // escape
+                    e.preventDefault();
+                    break;
+
+                case 38: // up arrow
+                    e.preventDefault();
+                    this.prev();
+                    break;
+
+                case 40: // down arrow
+                    if(e.charCode == 40) { this.lookup(); break; }
+                    e.preventDefault();
+                    this.next();
+                    break;
+            }
+
+            e.stopPropagation();
+        }
+        /*
+                , keydown: function (e) {
+                    if(e.charCode != 40){
+                        this.suppressKeyPressRepeat = ~$.inArray(e.keyCode, [40,38,9,13,27]);
+                    }
+                    this.move(e);
+                }
+
+                , keypress: function (e) {
+                    if (this.suppressKeyPressRepeat) return;
+                    this.move(e);
+                }
+        */
+        , keyup: function (e) {
+            switch(e.keyCode) {
+                case 40: // down arrow
+                    if(e.charCode == 40) { this.lookup(); break; }
+                case 38: // up arrow
+                case 16: // shift
+                case 17: // ctrl
+                case 18: // alt
+                    break;
+
+                case 9: // tab
+                case 13: // enter
+                    if (!this.shown) return;
+                    this.select();
+                    break;
+
+                case 27: // escape
+                    if (!this.shown) return;
+                    this.hide();
+                    break;
+
+                default:
+                    this.lookup();
+            }
+
+            // 필요한 경우에만 preventDefault 및 stopPropagation 호출
+            // 예: 특정 키에 대해서만 호출
+            if (![9, 13, 27, 38, 40].includes(e.keyCode)) {
+                e.stopPropagation();
+                e.preventDefault();
+            }
+        }
+
+        , focus: function (e) {
+            this.focused = true;
+        }
+
+        , blur: function (e) {
+            var that = this;
+            this.focused = false;
+            setTimeout(function() {
+                if (!that.mousedover && !that.focused) {
+                    that.hide();
+                }
+            }, 200);
+        }
+
+        , click: function (e) {
+            e.stopPropagation();
+            e.preventDefault();
+            this.select();
+            focusFlag = true
+            this.$element.focus();
+            $('.search-guide').addClass('hide');
+            // New Main
+            $('form.search').removeClass('active');
+        }
+
+        , mouseenter: function (e) {
+            this.mousedover = true;
+            this.$menu.find('.active').removeClass('active');
+            $(e.currentTarget).addClass('active');
+        }
+
+        , mouseleave: function (e) {
+            this.mousedover = false;
+            if (!this.focused && this.shown) {
+                this.hide();
+            }
+        }
+    };
+
+    /* TYPEAHEAD PLUGIN DEFINITION
+     * =========================== */
+
+    var old = $.fn.typeahead;
+
+    $.fn.typeahead = function (option) {
+        return this.each(function () {
+            var $this = $(this)
+                , data = $this.data('typeahead')
+                , options = typeof option == 'object' && option;
+            if (!data) $this.data('typeahead', (data = new Typeahead(this, options)));
+            if (typeof option == 'string') data[option]();
+        });
+    };
+
+    $.fn.typeahead.defaults = {
+        source: [],
+        items: 8,
+        menu: '<div class="typeahead-wrapper"><ul class="typeahead dropdown-menu"></ul></div>',
+        item: '<li class="item"><a href="#"></a></li>',
+        minLength: 1
+    };
+
+    $.fn.typeahead.Constructor = Typeahead;
+
+
+    /* TYPEAHEAD NO CONFLICT
+     * =================== */
+
+    $.fn.typeahead.noConflict = function () {
+        $.fn.typeahead = old;
+        return this;
+    };
+
+
+    /* TYPEAHEAD DATA-API
+     * ================== */
+
+    $(document).on('focus.typeahead.data-api', '[data-provide="typeahead"]', function (e) {
+        var $this = $(this);
+        if ($this.data('typeahead')) return;
+        $this.typeahead($this.data());
+    });
+
+}(window.jQuery);
+;
+
+
+/*!
+ * jQuery Cookie Plugin v1.4.1
+ * https://github.com/carhartl/jquery-cookie
+ *
+ * Copyright 2013 Klaus Hartl
+ * Released under the MIT license
+ */
+(function (factory) {
+    if (typeof define === 'function' && define.amd) {
+        // AMD
+        define(['jquery'], factory);
+    } else if (typeof exports === 'object') {
+        // CommonJS
+        factory(require('jquery'));
+    } else {
+        // Browser globals
+        factory(jQuery);
+    }
+}(function ($) {
+
+    var pluses = /\+/g;
+
+    function encode(s) {
+        return config.raw ? s : encodeURIComponent(s);
+    }
+
+    function decode(s) {
+        return config.raw ? s : decodeURIComponent(s);
+    }
+
+    function stringifyCookieValue(value) {
+        return encode(config.json ? JSON.stringify(value) : String(value));
+    }
+
+    function parseCookieValue(s) {
+        if (s.indexOf('"') === 0) {
+            // This is a quoted cookie as according to RFC2068, unescape...
+            s = s.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+        }
+
+        // Replace server-side written pluses with spaces.
+        s = s.replace(pluses, ' ');
+
+        // Check if decodeURIComponent works
+        var decoded;
+        if (s.indexOf('%') !== -1) {
+            decoded = decodeURIComponent(s);
+            if (!decoded) {
+                return;
+            }
+        }
+
+        // Check if JSON parsing is needed and valid
+        if (config.json) {
+            if (decoded && decoded.charAt(0) === '{' && decoded.charAt(decoded.length - 1) === '}') {
+                return JSON.parse(decoded);
+            } else {
+                return; // Return undefined if JSON parsing fails
+            }
+        }
+
+        return decoded;
+    }
+
+    function read(s, converter) {
+        var value = config.raw ? s : parseCookieValue(s);
+        return $.isFunction(converter) ? converter(value) : value;
+    }
+
+    var config = $.cookie = function (key, value, options) {
+
+        // Write
+
+        if (value !== undefined && !$.isFunction(value)) {
+            options = $.extend({}, config.defaults, options);
+
+            if (typeof options.expires === 'number') {
+                var days = options.expires, t = options.expires = new Date();
+                t.setTime(+t + days * 864e+5);
+            }
+
+            return (document.cookie = [
+                encode(key), '=', stringifyCookieValue(value),
+                options.expires ? '; expires=' + options.expires.toUTCString() : '', // use expires attribute, max-age is not supported by IE
+                options.path    ? '; path=' + options.path : '',
+                options.domain  ? '; domain=' + options.domain : '',
+                options.secure  ? '; secure' : ''
+            ].join(''));
+        }
+
+        // Read
+
+        var result = key ? undefined : {};
+
+        // To prevent the for loop in the first place assign an empty array
+        // in case there are no cookies at all. Also prevents odd result when
+        // calling $.cookie().
+        var cookies = document.cookie ? document.cookie.split('; ') : [];
+
+        for (var i = 0, l = cookies.length; i < l; i++) {
+            var parts = cookies[i].split('=');
+            var name = decode(parts.shift());
+            var cookie = parts.join('=');
+
+            if (key && key === name) {
+                // If second argument (value) is a function it's a converter...
+                result = read(cookie, value);
+                break;
+            }
+
+            // Prevent storing a cookie that we couldn't decode.
+            if (!key && (cookie = read(cookie)) !== undefined) {
+                result[name] = cookie;
+            }
+        }
+
+        return result;
+    };
+
+    config.defaults = {};
+
+    $.removeCookie = function (key, options) {
+        if ($.cookie(key) === undefined) {
+            return false;
+        }
+
+        // Must not alter options, thus extending a fresh object...
+        $.cookie(key, '', $.extend({}, options, { expires: -1 }));
+        return !$.cookie(key);
+    };
+
+}));
+
+$(document).ready(function() {
+    var isUploadPath = location.pathname.indexOf('/upload') !== -1;
+    if (isUploadPath) {
+        window.setGlobalLoading(true);
+    }
+
+    var isOldSafari = !('flex' in document.documentElement.style);
+    var isOldIE = !!window.ActiveXObject || "ActiveXObject" in window;
+
+    if (isOldSafari || isOldIE) {
+        $('.similar_toggle').hide();
+    }
+
+    $(window).scroll(function() {
+        if ($(this).scrollTop() > 35) {
+            $('.header-wrap').addClass('fixed');
+        } else {
+            $('.header-wrap').removeClass('fixed');
+        }
+    });
+
+});
+$(window).on("load", function() {
+    window.setGlobalLoading(false);
+});

@@ -1,0 +1,60 @@
+	var Auth = function() {
+	this.initialize.apply(this,arguments);
+}
+Auth.prototype = {
+	initialize : function() {
+		var obj = this;
+		$(window).load(function() {
+			var MLK = $.cookie('MLK_KEY1');
+			if(MLK == '' ||  typeof MLK == "undefined" || MLK == null || MLK == "undefined" || MLK == "NaN" )  {
+				cAuth.setAuth();
+				return false;
+			}
+			 
+			cAuth.checkStatusnew();//console.log(2);
+		});
+	},
+
+	setAuth : function(key){
+		// dataType : 'json' ,
+		$.ajax({         url: "/mypage/setId", success: function(result){
+			$.cookie('MLK_KEY1', result.key1, { expires : 365 , path: '/'}); 
+		//	$.cookie('MLK_KEY2', result.key2, { expires : 365 , path: '/'}); 
+			//console.log(result);
+		}});
+	
+	},
+	checkStatusnew : function(key){
+		// 로그인체크
+		$.ajax({url: "/mypage/checkStatus", 
+			//async: false,
+			success: function(result){
+			if(result == 'true'){
+				alert("계정이 다른 브라우저에서 접속되어 로그아웃 되었습니다.");
+				location.reload();
+				if(typeof opener != "undefined" && typeof opener.location.href == "string"){
+					opener.location.reload();
+				}
+				return;
+			}
+			// common.js moved
+		    var infoPopCheck = false;
+		    var infoPopCheck2 = false;
+			if(result == 'false'  && $.cookie('first_loginPop') != '1'){
+			
+			//		$('.dateing').removeClass('hide');
+			//		$('.userinfor').addClass('check');
+			//		var src = $('.userinfor > img').attr('src');
+				//	$('.userinfor > img').attr('src', src.replace('arr.jpg', 'arr2.jpg'));
+				//	$('.userinfor > img').removeClass('userinforimg2');
+				//	$(document).bind('click',panelClose);
+			
+			}
+		}});
+
+
+
+
+	}
+
+}

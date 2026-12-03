@@ -1,0 +1,554 @@
+/**
+ * @constant {Object} ERROR_MESSAGES - 업로드 관련 에러 메시지 모음
+ */
+const ERROR_MESSAGES = {
+    FILE_TYPE: {
+        title: '파일 타입 오류',
+        description: 'JPG, JPEG, PNG 파일만 업로드 할 수 있습니다.',
+    },
+    FILE_SIZE: {
+        title: '파일 크기 오류',
+        description: '5MB 이하의 이미지 파일만 업로드 할 수 있습니다.',
+    },
+    UPLOAD_FAILURE: {
+        title: '업로드 실패',
+        description: '이미지 업로드에 실패했습니다. 다시 시도해 주세요.',
+    },
+};
+
+/**
+ * @constant {number} MAX_FILE_SIZE_BYTES - 최대 파일 크기 (5MB)
+ */
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * @constant {string[]} ALLOWED_FILE_TYPES - 허용되는 파일 타입
+ */
+const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/jpg', 'image/png'];
+
+/**
+ * @constant {string} SIMILAR_COOKIE_KEY - 유사 이미지 검색에서 사용 할 쿠키
+ */
+const SIMILAR_COOKIE_KEY = 'internalSimilarHistory';
+
+/**
+ * @constant {number} SIMILAR_COOKIE_PERIOD - 유사 이미지 검색 기록을 저장하는 기간 (일)
+ */
+const SIMILAR_COOKIE_PERIOD = 1;
+
+/**
+ * @constant {string} THUMBNAIL_ROOT_PATH - 썸네일 이미지 path 의 root
+ */
+const THUMBNAIL_ROOT_PATH = 'https://thumb10.iclickart.co.kr/Thumb10/';
+
+/**
+ * @constant {string} UPLOAD_THUMBNAIL_ROOT_PATH - 업로드 이미지 path 의 root
+ */
+const UPLOAD_THUMBNAIL_ROOT_PATH = '/resource/similar_upload_files';
+
+/**
+ * 문서 로드 후 초기화
+ */
+$(document).ready(function () {
+    initToggleButton();
+    initUploadHandlers();
+    initSimilarPageLoad();
+    initSimilarSearchButton();
+});
+
+/**
+ * 유사 이미지 페이지 초기화
+ */
+function initSimilarPageLoad() {
+    const isUploadPath = location.pathname.includes('/similar');
+    if (isUploadPath) {
+        renderSimilarListByPath();
+    }
+}
+
+/**
+ * 유사 이미지 리스트를 경로에 따라 렌더링
+ * 업로드 경로이면 쿠키를 사용하지 않고, 일반 경로이면 쿠키의 이력 배열에
+ * 현재 URL의 이미지 파일명을 조건에 맞춰 추가 후 렌더링
+ */
+function renderSimilarListByPath() {
+    const isUploadPath = location.pathname.includes('/upload');
+
+    if (isUploadPath) {
+        // /upload/... 구조에서 뒤에서 2번째가 실제 파일명이므로
+        const currentFileName = location.pathname.split('/').slice(-2).shift();
+        renderSimilarList([currentFileName], true);
+    } else {
+        const history = getCookieInSimilar(SIMILAR_COOKIE_KEY);
+        const currentFileName = location.pathname.split('/').pop();
+
+        if (history) {
+            const historyArray = history.split(',');
+
+            const idx = historyArray.indexOf(currentFileName);
+            if (idx !== -1) {
+                historyArray.splice(idx, 1);
+            }
+
+            historyArray.unshift(currentFileName);
+
+            if (historyArray.length > 6) {
+                historyArray.pop();
+            }
+
+            setCookieInSimilar(SIMILAR_COOKIE_KEY, historyArray.join(','), SIMILAR_COOKIE_PERIOD);
+
+            renderSimilarList(historyArray, false);
+        } else {
+            // 쿠키가 없으면 현재 파일명을 쿠키에 저장 후 렌더링
+            updateSimilarHistory(currentFileName);
+            renderSimilarList([currentFileName], false);
+        }
+    }
+}
+
+
+/**
+ * 유사 이미지 리스트를 화면에 출력
+ * @param {string[]} fileNameList - 이미지 파일 이름(확장자 포함) 배열
+ * @param {boolean} isUploadPath - 업로드 경로 여부
+ */
+function renderSimilarList(fileNameList, isUploadPath) {
+    const $similarList = $('.similar_list');
+    $similarList.empty();
+
+    fileNameList.forEach((fileNameWithExtension) => {
+        let imagePath = '';
+
+        if (isUploadPath) {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            const datePath = `${yyyy}${mm}${dd}`;
+            imagePath = `${UPLOAD_THUMBNAIL_ROOT_PATH}/${datePath}//${fileNameWithExtension}`;
+        } else {
+            const justFileName = fileNameWithExtension.split('.').shift();
+            const directory = Math.ceil(justFileName / 10000) * 10000;
+            imagePath = `${THUMBNAIL_ROOT_PATH}${directory}/${fileNameWithExtension}`;
+        }
+
+        const listItem = `
+            <li>
+                <button 
+                  class="similar_item" 
+                  data-image-no="${fileNameWithExtension}" 
+                >
+                  <span class="icon"></span>
+                  <div class="figure_wrap">
+                    <figure>
+                      <img 
+                          src="${imagePath}" 
+                          alt="Similar Image"
+                          onerror="this.closest('li').remove();" 
+                      >
+                    </figure>
+                  </div>
+                </button>
+            </li>
+        `;
+        $similarList.append(listItem);
+    });
+}
+
+/**
+ * 토글 버튼 활성화 및 이벤트 초기화
+ */
+function initToggleButton() {
+    const $toggleBtn = $('.similar_toggle');
+    const $searchForm = $('form.search');
+
+    $toggleBtn.on('click', function () {
+        handleToggleClick($searchForm);
+		 
+    });
+
+    $(document).on('click', function (e) {
+        handleDocumentClick(e, $searchForm);
+		 
+    });
+}
+
+/**
+ * 토글 버튼 클릭 시
+ * @param {jQuery} $searchForm - 검색 폼
+ */
+ /**
+function handleToggleClick($searchForm) {
+    resetCategory();
+    $('.typeahead-wrapper').hide();
+
+    const formActive = $searchForm.hasClass('active');
+    const uploadActive = $searchForm.hasClass('similar_active');
+
+    $('.search_new_category').removeClass('active');
+
+    if (!formActive && !uploadActive) {
+        $searchForm.addClass('active similar_active');
+    }
+}
+ */
+/**
+토글 버튼 클릭시 dropzone노출
+재클릭시 dropzone 숨김*/
+function handleToggleClick($searchForm) {
+			resetCategory();
+			$('.typeahead-wrapper').hide();
+
+			const formActive = $searchForm.hasClass('active');
+			const uploadActive = $searchForm.hasClass('similar_active');
+			
+			$('.search_new_category').removeClass('active');
+			
+			if (formActive && uploadActive) {
+				$searchForm.removeClass('active similar_active');
+			} else {
+				$searchForm.addClass('active similar_active');
+			}
+	 
+			   ChannelIO('track', 'Image_search_click', {
+				 "id": CHANEL_Search_OPTIONS.id,
+				"name": CHANEL_Search_OPTIONS.name 
+				});
+
+}
+
+/**
+ * 문서 클릭 시
+ * @param {Event} event - 이벤트
+ * @param {jQuery} $searchForm - 검색 폼
+ */
+function handleDocumentClick(event, $searchForm) {
+    const $target = $(event.target);
+    if (
+        $searchForm.hasClass('active') &&
+        $searchForm.hasClass('similar_active') &&
+        $target.closest('.search_box').length === 0
+    ) {
+        $searchForm.removeClass('active similar_active');
+    }
+}
+
+/**
+ * 업로드 이벤트 핸들러 초기화
+ */
+ /*
+function initUploadHandlers() {
+    const $dropzone = $('#dropzone');
+    const $searchForm = $('form.search');
+    const $fileInput = $('#file-upload');
+
+    $('body').on('dragover', function(e) {
+        handleToggleClick($searchForm);
+        preventDefaultBehavior(e);
+    });
+
+    $('body').on('drop', handleFileUpload);
+    $dropzone.on('drop', handleFileUpload);
+    $fileInput.on('change', handleFileUpload);
+}
+
+
+function initUploadHandlers() {
+    const $dropzone = $('#dropzone');
+    const $searchForm = $('form.search');
+    const $fileInput = $('#file-upload');
+ 
+    $('body').on('dragover', function(e) {
+		 handleToggleClick($searchForm);
+        preventDefaultBehavior(e);
+    });
+    
+    $dropzone.add($searchForm).on('drop', handleFileUpload);   
+    $fileInput.on('change', handleFileUpload);
+}
+*/
+function initUploadHandlers() {
+		const $dropzone = $('#dropzone');
+		const $searchForm = $('form.search');
+		const $fileInput = $('#file-upload');
+		const $searchNewInput = $('#search_new');
+		// 기존 initUploadHandlers() 함수 내부 중 dragover 부분 수정
+		$('body').on('dragover', function(e) {
+				const $target = $(e.target);
+				const isOverSearchInput = $target.is('#search_new') || $target.closest('#search_new').length > 0;
+				const isOverDropzone = $target.is('.search_box') || $target.closest('.search_box').length > 0;
+				if (isOverSearchInput || isOverDropzone) {
+					// 🔽🔽 드래그 시에는 무조건 보이도록 설정 (toggle 대신 addClass만 사용)
+						if (!$searchForm.hasClass('similar_active')) {
+						$searchForm.addClass('active similar_active');
+						}
+						preventDefaultBehavior(e);
+				} else {
+						// 영역 밖일 때는 숨김
+						$searchForm.removeClass('active similar_active');
+				}
+});
+
+
+// drop 이벤트 처리
+$('body').on('drop', function(e) {
+			const $target = $(e.target);
+			const isOverSearchInput = $target.is('#search_new') || $target.closest('#search_new').length > 0;
+			const isOverDropzone = $target.is('.search_box') || $target.closest('.search_box').length > 0;
+			if (isOverSearchInput || isOverDropzone) {
+					handleFileUpload(e);
+					// $searchForm.removeClass('active similar_active'); // 파일 드롭 후 dropzone 숨김
+			}
+				preventDefaultBehavior(e); // 브라우저 기본 동작 방지
+			});
+
+			// dragleave 이벤트 추가 (선택적)
+			$('body').on('dragleave', function(e) {
+			const $target = $(e.target);
+			const isOverSearchInput = $target.is('#search_new') || $target.closest('#search_new').length > 0;
+			const isOverDropzone = $target.is('.search_box') || $target.closest('.search_box').length > 0;
+				// 문서 영역을 완전히 벗어났을 때만 dropzone 숨김
+			if (!isOverSearchInput && !isOverDropzone && !$(e.relatedTarget).length) {
+				$searchForm.removeClass('active similar_active');
+				}
+			});
+			// 파일 input 변경 이벤트
+			$fileInput.on('change', handleFileUpload);
+}
+
+/**
+ * 파일 드롭/업로드 처리
+ * @param {Event} event - 드롭 또는 change 이벤트
+ */
+async function handleFileUpload(event) {
+    preventDefaultBehavior(event);
+
+    const files = getFilesFromEvent(event);
+    if (!files.length) return;
+
+    const file = files[0];
+
+    if (!isValidFileType(file)) {
+        showPopup('FILE_TYPE');
+        return;
+    }
+
+/*
+    if (!isValidFileSize(file)) {
+        showPopup('FILE_SIZE');
+        return;
+    }
+*/
+
+	if (!isValidFileSize(file)) {
+			resetFileInput(); // 파일 input 초기화
+			showPopup('FILE_SIZE');
+			return;
+	}
+	function resetFileInput() {
+			$('#file-upload').val(''); // 파일 input 비우기
+	}
+
+
+    showLoadingIndicator(true);
+
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch('/image/similarupload', { method: 'POST', body: formData });
+        const { success, filename } = await response.json();
+
+        if (success) {
+            window.setGlobalLoading(true);
+        } else {
+            showPopup('UPLOAD_FAILURE');
+        }
+        redirectToResultPage(filename);
+    } catch (error) {
+        console.error('이미지 업로드 중 오류 발생:', error);
+        showPopup('UPLOAD_FAILURE');
+    } finally {
+        showLoadingIndicator(false);
+    }
+}
+
+/**
+ * 결과 페이지로 이동
+ * @param {string} fileNameWithExtension - 업로드된 파일 이름(확장자 포함)
+ */
+function redirectToResultPage(fileNameWithExtension) {
+    location.href = `/search/similar/${fileNameWithExtension}/upload`;
+}
+
+/**
+ * 유사 이미지 검색 버튼 초기화
+ */
+function initSimilarSearchButton() {
+    $(document).on('click', '.similar_item', function() {
+        const isUploadPath = location.pathname.includes('/upload');
+        if (isUploadPath) {
+            return;
+        }
+
+        const fileNameWithExtension = $(this).data('image-no');
+        handleSimilarSearchButton(fileNameWithExtension);
+    });
+
+    $(document).on('click', '.js-similarSearch-button', function() {
+        const fileSrc = $(this).data('image-src');
+        const fileNameWithExtension = fileSrc.split('/').pop();
+        handleSimilarSearchButton(fileNameWithExtension);
+    });
+
+    $(document).on('mouseenter', '.js-similarSearch-button', function() {
+        $(this).find('.message').removeClass('hide');
+    });
+
+    $(document).on('mouseleave', '.js-similarSearch-button', function() {
+        $(this).find('.message').addClass('hide');
+    });
+}
+
+/**
+ * 유사 이미지 검색 버튼 클릭 처리
+ * @param {string} fileNameWithExtension - 이미지 파일 이름(확장자 포함)
+ */
+function handleSimilarSearchButton(fileNameWithExtension) {
+    updateSimilarHistory(fileNameWithExtension);
+    location.href = `/search/similar/${fileNameWithExtension}`;
+}
+
+/**
+ * 유사 이미지 히스토리 쿠키 업데이트
+ * @param {string} fileNameWithExtension - 이미지 파일 이름(확장자 포함)
+ * @returns {string[]} 업데이트된 히스토리
+ */
+function updateSimilarHistory(fileNameWithExtension) {
+    let history = getCookieInSimilar(SIMILAR_COOKIE_KEY);
+    let historyArray = history ? history.split(',') : [];
+
+    const idx = historyArray.indexOf(String(fileNameWithExtension));
+    if (idx !== -1) historyArray.splice(idx, 1);
+
+    historyArray.unshift(String(fileNameWithExtension));
+    if (historyArray.length > 6) {
+        historyArray.pop();
+    }
+    setCookieInSimilar(SIMILAR_COOKIE_KEY, historyArray.join(','), SIMILAR_COOKIE_PERIOD);
+    return historyArray;
+}
+
+/**
+ * 이벤트 기본 동작 방지
+ * @param {Event} event - 이벤트 객체
+ */
+function preventDefaultBehavior(event) {
+    event.preventDefault();
+    event.stopPropagation();
+}
+
+/**
+ * 업로드 가능한 파일 타입 검증
+ * @param {File} file - 파일 객체
+ * @returns {boolean}
+ */
+function isValidFileType(file) {
+    return ALLOWED_FILE_TYPES.includes(file.type);
+}
+
+/**
+ * 업로드 가능한 파일 사이즈 검증
+ * @param {File} file - 파일 객체
+ * @returns {boolean}
+ */
+function isValidFileSize(file) {
+    return file.size <= MAX_FILE_SIZE_BYTES;
+}
+
+/**
+ * 이벤트에서 파일 목록 추출
+ * @param {Event} event - 이벤트 객체
+ * @returns {FileList|Array}
+ */
+function getFilesFromEvent(event) {
+    return (
+        event.originalEvent?.dataTransfer?.files ||
+        event.target?.files ||
+        []
+    );
+}
+
+/**
+ * 에러 팝업 표시
+ * @param {string} errorType - 에러 타입 (ERROR_MESSAGES 키)
+ */
+function showPopup(errorType) {
+    const errorInfo = ERROR_MESSAGES[errorType];
+    if (errorInfo) {
+        const $popup = $('.upload_object .popup_wrap.upload_error');
+        $popup.show();
+        $popup.find('.title').text(errorInfo.title);
+        $popup.find('.description').text(errorInfo.description);
+    } else {
+        console.error('알 수 없는 에러 타입:', errorType);
+    }
+}
+
+/**
+ * 로딩 인디케이터 표시/숨김
+ * @param {boolean} isLoading - 로딩 상태
+ */
+function showLoadingIndicator(isLoading) {
+    const $loading = $('.upload_object .loading_wrap');
+    const $dropzone = $('#dropzone');
+    if (isLoading) {
+        $loading.css('display', 'flex');
+        $dropzone.css('pointer-events', 'none');
+    } else {
+        $loading.hide();
+        $dropzone.css('pointer-events', 'auto');
+    }
+}
+
+/**
+ * 카테고리 리셋
+ */
+function resetCategory() {
+    $('.form-box.renewal .category_box input.multi-select').prop('checked', false);
+    $('.form-box.renewal .category_box input.multi-select').first().prop('checked', true);
+    $('.search_new_category_button').text('콘텐츠 전체');
+}
+
+/**
+ * 쿠키 설정
+ * @param {string} cookieName - 쿠키명
+ * @param {string} value - 저장할 값
+ * @param {number} days - 만료일(일)
+ */
+function setCookieInSimilar(cookieName, value, days) {
+    const exdate = new Date();
+    exdate.setDate(exdate.getDate() + days);
+    const cookieValue = escape(value) + ((days == null) ? '' : ';expires=' + exdate.toUTCString());
+    document.cookie = `${cookieName}=${cookieValue}; path=/;`;
+}
+
+/**
+ * 쿠키 조회
+ * @param {string} cookieName - 쿠키명
+ * @returns {string} 쿠키 값
+ */
+function getCookieInSimilar(cookieName) {
+    cookieName = cookieName + '=';
+    const cookieData = document.cookie;
+    let start = cookieData.indexOf(cookieName);
+    let cookieValue = '';
+    if (start !== -1) {
+        start += cookieName.length;
+        let end = cookieData.indexOf(';', start);
+        if (end === -1) end = cookieData.length;
+        cookieValue = cookieData.substring(start, end);
+    }
+    return unescape(cookieValue);
+}

@@ -1,0 +1,59 @@
+ 
+ function addNewMainClickLog(vClickTitle,  linkurl) {
+	 var data = {
+			 vClickTitle : vClickTitle 
+		}
+			$.ajax({
+				url: '/customer/addNewMainClickLog',
+				type: 'post',
+				data: data
+			});
+
+			if(linkurl=='http://www.imagehub.com/'){
+				window.open('about:blank').location.href=linkurl;
+			} else if(linkurl=='/mypage/united_join_ic'){ 
+				 window.open(linkurl, '_blank', 'width=700, height=850'); 
+			} else {
+				 location.href=linkurl;
+			}
+ }
+
+
+  function addNewIndexClickLog(vClickTitle,  linkurl) {
+	 var data = {
+			 vClickTitle : vClickTitle 
+		}
+			$.ajax({
+				url: '/customer/addNewMainClickLog',
+				type: 'post',
+				data: data
+			});
+
+			if(linkurl=='http://www.imagehub.com/'){
+				window.open('about:blank').location.href=linkurl;
+			} else if(linkurl=='/mypage/united_join_ic'){ 
+				 window.open(linkurl, '_blank', 'width=700, height=850'); 
+			} else {
+				 location.href=linkurl;
+			}
+ }
+
+ 
+ function addIndexClickLog(main_click,  sub_click) {
+	 var data = {
+			 main_click : main_click ,
+			 sub_click : sub_click
+		}
+		 
+			$.ajax({
+				url: '/member/IndexSubmenuClickLog',
+				type: 'post',
+				data: data
+			});
+		 
+		 
+			 if(main_click=='104' && sub_click=='8' ){
+				window.open('about:blank').location.href='http://www.hangyo.com/shop/shop.html?indx=42';
+			 }
+ }
+ 
